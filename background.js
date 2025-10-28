@@ -20,7 +20,7 @@ async function unleashGremlins() {
     try {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         
-        if (tab && tab.id) {
+        if (tab && tab.id && tab.url && (tab.url.startsWith('http://') || tab.url.startsWith('https://'))) {
             await chrome.scripting.insertCSS({
                 target: { tabId: tab.id },
                 files: ['content/gremlin.css']
@@ -40,8 +40,8 @@ async function recallGremlins() {
     try {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         
-        if (tab && tab.id) {
-            chrome.tabs.sendMessage(tab.id, { action: 'recall' });
+        if (tab && tab.id && tab.url && (tab.url.startsWith('http://') || tab.url.startsWith('https://'))) {
+            chrome.tabs.sendMessage(tab.id, { action: 'recall' }, () => { const _ = chrome.runtime.lastError; });
         }
     } catch (error) {
         console.error('Error recalling gremlins:', error);

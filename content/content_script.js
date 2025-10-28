@@ -1,5 +1,5 @@
 
-function createGremlinSVG() {
+function createGremlinSVG(variant) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 32 32');
@@ -12,18 +12,22 @@ function createGremlinSVG() {
     body.setAttribute('cx', '16'); body.setAttribute('cy', '16');
     body.setAttribute('rx', '10'); body.setAttribute('ry', '9');
     body.setAttribute('class', 'gremlin-body');
+    if (variant && variant.body) body.setAttribute('style', `fill:${variant.body}`);
 
     const belly = document.createElementNS(ns, 'ellipse');
     belly.setAttribute('cx', '16'); belly.setAttribute('cy', '18');
     belly.setAttribute('rx', '6'); belly.setAttribute('ry', '5');
     belly.setAttribute('class', 'gremlin-belly');
+    if (variant && variant.belly) belly.setAttribute('style', `fill:${variant.belly}`);
 
     const hornL = document.createElementNS(ns, 'path');
     hornL.setAttribute('d', 'M10,6 C9,3 12,3 12,6');
     hornL.setAttribute('class', 'gremlin-horn');
+    if (variant && variant.horn) hornL.setAttribute('style', `fill:${variant.horn}`);
     const hornR = document.createElementNS(ns, 'path');
     hornR.setAttribute('d', 'M20,6 C21,3 18,3 18,6');
     hornR.setAttribute('class', 'gremlin-horn');
+    if (variant && variant.horn) hornR.setAttribute('style', `fill:${variant.horn}`);
 
     const eyeL = document.createElementNS(ns, 'circle');
     eyeL.setAttribute('cx', '13'); eyeL.setAttribute('cy', '14'); eyeL.setAttribute('r', '3');
@@ -66,7 +70,8 @@ class Gremlin {
     constructor() {
         this.div = document.createElement('div');
         this.div.className = 'gremlin-container anim-idle';
-        this.div.appendChild(createGremlinSVG());
+        this.variant = randomVariant();
+        this.div.appendChild(createGremlinSVG(this.variant));
         document.body.appendChild(this.div);
 
         this.x = Math.random() * (window.innerWidth - 32);
@@ -122,7 +127,7 @@ class Gremlin {
     changeState() {
         switch (this.state) {
             case 'idle':
-                if (Math.random() < 0.7) {
+                if (Math.random() < 0.5) {
                     this.setState('wandering');
                 } else {
                     this.setState('targeting');
@@ -148,10 +153,10 @@ class Gremlin {
 
     getStateDuration(state) {
         switch (state) {
-            case 'idle': return 2000 + Math.random() * 2000;
-            case 'wandering': return 3000 + Math.random() * 2000;
-            case 'targeting': return 1000;
-            case 'mischief': return 5000;
+            case 'idle': return 800 + Math.random() * 600;
+            case 'wandering': return 1200 + Math.random() * 900;
+            case 'targeting': return 400;
+            case 'mischief': return 2500;
             default: return 2000;
         }
     }
@@ -194,6 +199,9 @@ class Gremlin {
         } else {
             this.targetX = this.x;
             this.targetY = this.y;
+            if (this.mischiefTarget) {
+                this.setState('mischief');
+            }
         }
     }
 
@@ -234,7 +242,7 @@ class Gremlin {
     }
 
     findVictims() {
-        const allVictims = document.querySelectorAll('img, p, h1, h2, h3');
+        const allVictims = document.querySelectorAll('img, a, video, picture img, figure img, p, h1, h2, h3');
         const validVictims = [];
 
         allVictims.forEach(victim => {
@@ -249,14 +257,17 @@ class Gremlin {
     }
 
     isValidVictim(element, rect) {
-      
-        if (rect.width < 20 || rect.height < 20) return false;
+        if (element.tagName.toLowerCase() === 'a') {
+            if (rect.width < 20 || rect.height < 10) return false;
+        } else {
+            if (rect.width < 20 || rect.height < 20) return false;
+        }
         
         if (rect.bottom < 0 || rect.top > window.innerHeight) return false;
         if (rect.right < 0 || rect.left > window.innerWidth) return false;
         
         const style = window.getComputedStyle(element);
-        if (style.position === 'fixed' || style.position === 'absolute') return false;
+        if (style.visibility === 'hidden' || style.display === 'none') return false;
         
         if (element.classList.contains('gremlin-container')) return false;
         
@@ -269,11 +280,20 @@ class Gremlin {
         if (!this.mischiefTarget) return;
 
         const tagName = this.mischiefTarget.tagName.toLowerCase();
-        
         if (tagName === 'img') {
-            this.performImageGrab();
+            if (currentTheme !== 'none') {
+                this.performImageSwapTheme();
+            } else {
+                this.performImageGrab();
+            }
+        } else if (tagName === 'a') {
+            this.performLinkGrab();
         } else if (['p', 'h1', 'h2', 'h3'].includes(tagName)) {
             this.performTextJumble();
+        } else {
+            const rect = this.mischiefTarget.getBoundingClientRect();
+            this.targetX = rect.left + (rect.width / 2) - 16;
+            this.targetY = rect.top + (rect.height / 2) - 16;
         }
     }
 
@@ -293,6 +313,32 @@ class Gremlin {
         
         setTimeout(() => {
             this.dropItem();
+        }, 5000);
+    }
+
+    performLinkGrab() {
+        const link = this.mischiefTarget;
+        link.dataset.gremlinTargeted = 'true';
+        link.style.visibility = 'hidden';
+        const clone = link.cloneNode(true);
+        clone.removeAttribute('href');
+        clone.style.cssText = 'position: absolute; top: -10px; left: 0px; z-index: -1; font-size: 10px; max-width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(255,255,255,0.8); padding: 1px 2px; border-radius: 2px;';
+        clone.className = 'held-item';
+        this.div.appendChild(clone);
+        this.heldItem = { clone: clone, original: link, kind: 'link' };
+        setTimeout(() => {
+            this.dropItem();
+        }, 5000);
+    }
+
+    performImageSwapTheme() {
+        const img = this.mischiefTarget;
+        img.dataset.gremlinTargeted = 'true';
+        if (!img.dataset.gremlinOriginalSrc) img.dataset.gremlinOriginalSrc = img.src || '';
+        img.src = themeDataUrl(currentTheme);
+        setTimeout(() => {
+            if (img.dataset.gremlinOriginalSrc !== undefined) img.src = img.dataset.gremlinOriginalSrc;
+            img.dataset.gremlinTargeted = 'false';
         }, 5000);
     }
 
@@ -352,6 +398,33 @@ class Gremlin {
 let gremlins = [];
 let animationId = null;
 let lastTime = 0;
+let currentTheme = 'halloween';
+
+function randomVariant() {
+    const palettes = [
+        { body: '#6f4caf', belly: '#9f82d8', horn: '#ffd166' },
+        { body: '#2b9348', belly: '#55a630', horn: '#e9c46a' },
+        { body: '#e76f51', belly: '#f4a261', horn: '#2a9d8f' },
+        { body: '#457b9d', belly: '#a8dadc', horn: '#ffca3a' }
+    ];
+    return palettes[Math.floor(Math.random()*palettes.length)];
+}
+
+function themeDataUrl(kind) {
+    if (kind === 'halloween') {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="transparent"/><circle cx="32" cy="36" r="18" fill="#ff7f11"/><path d="M28 14 C30 10 34 10 36 14" stroke="#7a5c00" stroke-width="4" fill="none"/><circle cx="26" cy="34" r="3" fill="#2d2d2d"/><circle cx="38" cy="34" r="3" fill="#2d2d2d"/><path d="M24 42 Q32 48 40 42" stroke="#2d2d2d" stroke-width="4" fill="none"/></svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    if (kind === 'carnival') {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="transparent"/><circle cx="22" cy="26" r="10" fill="#ff595e"/><circle cx="42" cy="22" r="10" fill="#8ac926"/><circle cx="36" cy="40" r="10" fill="#1982c4"/><path d="M22 36 L22 54" stroke="#555"/><path d="M42 32 L42 54" stroke="#555"/><path d="M36 50 L36 60" stroke="#555"/></svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    if (kind === 'gremlin') {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32"><ellipse cx="16" cy="16" rx="10" ry="9" fill="#6f4caf"/><ellipse cx="16" cy="18" rx="6" ry="5" fill="#9f82d8"/><path d="M10,6 C9,3 12,3 12,6" fill="#ffd166"/><path d="M20,6 C21,3 18,3 18,6" fill="#ffd166"/><circle cx="13" cy="14" r="3" fill="#fff"/><circle cx="13.5" cy="14.2" r="1.3" fill="#222"/><circle cx="19" cy="14" r="3" fill="#fff"/><circle cx="19.5" cy="14.2" r="1.3" fill="#222"/></svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    return '';
+}
 
 function initGremlins() {
     if (gremlins.length > 0) {

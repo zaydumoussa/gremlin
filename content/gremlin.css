@@ -1,0 +1,57 @@
+
+
+.gremlin-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 32px;
+    height: 32px;
+    z-index: 99999;
+    pointer-events: none;
+    background: none;
+    transform: translate(100px, 100px);
+    transition: transform 0.1s ease-out;
+}
+    
+.gremlin-container {
+    max-width: 32px;
+    max-height: 32px;
+    overflow: hidden;
+}
+
+.gremlin-container * {
+    pointer-events: none;
+}
+
+.gremlin-container .held-item {
+    position: absolute;
+    top: -10px;
+    left: 0px;
+    width: 25px;
+    height: 25px;
+    z-index: -1;
+    border-radius: 3px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+.gremlin-svg { width: 100%; height: 100%; }
+.gremlin-body { fill: #6f4caf; }
+.gremlin-belly { fill: #9f82d8; }
+.gremlin-horn { fill: #ffd166; }
+.gremlin-eye { fill: #ffffff; }
+.gremlin-pupil { fill: #222; }
+.gremlin-mouth { fill: #e63946; }
+.gremlin-leg, .gremlin-arm { fill: #5a3c99; transform-origin: center; }
+
+.anim-idle .gremlin-root { animation: bob 2.4s ease-in-out infinite; }
+.anim-idle .gremlin-eye { animation: blink 3.5s infinite; }
+
+.anim-walk .gremlin-root { animation: bob 0.8s ease-in-out infinite; }
+.anim-walk .leg-left { animation: swing 0.4s ease-in-out infinite alternate; }
+.anim-walk .leg-right { animation: swing 0.4s ease-in-out infinite alternate-reverse; }
+.anim-walk .arm-left { animation: swing 0.5s ease-in-out infinite alternate-reverse; }
+.anim-walk .arm-right { animation: swing 0.5s ease-in-out infinite alternate; }
+
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 94%, 98% { transform: scaleY(0.1); } }
+@keyframes swing { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }

@@ -311,8 +311,13 @@ class Gremlin {
         this.div.appendChild(clone);
         this.heldItem = { clone: clone, original: img };
         
+        this.createConfetti();
+        this.screenShake();
+        this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(1.3)`;
+        
         setTimeout(() => {
             this.dropItem();
+            this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(1)`;
         }, 5000);
     }
 
@@ -353,9 +358,14 @@ class Gremlin {
         const jumbledText = originalText.split('').sort(() => 0.5 - Math.random()).join('');
         element.innerText = jumbledText;
         
+        this.createConfetti();
+        this.screenShake();
+        this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(1.2)`;
+        
         setTimeout(() => {
             element.innerText = originalText;
             element.dataset.gremlinTargeted = 'false';
+            this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(1)`;
         }, 5000);
     }
 
@@ -382,6 +392,55 @@ class Gremlin {
         } else {
             this.div.classList.add('anim-idle');
         }
+    }
+
+    createConfetti() {
+        for (let i = 0; i < 15; i++) {
+            const confetti = document.createElement('div');
+            confetti.style.cssText = `
+                position: fixed;
+                width: 6px;
+                height: 6px;
+                background: ${['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3'][Math.floor(Math.random() * 6)]};
+                left: ${this.x + 16}px;
+                top: ${this.y + 16}px;
+                z-index: 100000;
+                pointer-events: none;
+                border-radius: 50%;
+            `;
+            document.body.appendChild(confetti);
+            
+            const angle = Math.random() * Math.PI * 2;
+            const velocity = 50 + Math.random() * 100;
+            const gravity = 0.5;
+            let vx = Math.cos(angle) * velocity;
+            let vy = Math.sin(angle) * velocity;
+            let x = this.x + 16;
+            let y = this.y + 16;
+            
+            function animateConfetti() {
+                x += vx * 0.016;
+                y += vy * 0.016;
+                vy += gravity;
+                confetti.style.left = x + 'px';
+                confetti.style.top = y + 'px';
+                confetti.style.opacity = Math.max(0, 1 - (y - (this.y + 16)) / 200);
+                
+                if (y < window.innerHeight + 50) {
+                    requestAnimationFrame(animateConfetti);
+                } else {
+                    confetti.remove();
+                }
+            }
+            requestAnimationFrame(animateConfetti);
+        }
+    }
+    
+    screenShake() {
+        document.body.style.animation = 'shake 0.5s ease-in-out';
+        setTimeout(() => {
+            document.body.style.animation = '';
+        }, 500);
     }
 
     destroy() {
@@ -431,7 +490,7 @@ function initGremlins() {
         return;
     }
     
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 6; i++) {
         gremlins.push(new Gremlin());
     }
     

@@ -93,10 +93,11 @@ class Gremlin {
         this.mischiefTimer = 0;
 
         this.direction = 1;
+        this.currentScale = 1;
     }
 
     updatePosition() {
-        this.div.style.transform = `translate(${this.x}px, ${this.y}px)`;
+        this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.currentScale})`;
     }
 
     update(deltaTime) {
@@ -242,7 +243,7 @@ class Gremlin {
     }
 
     findVictims() {
-        const allVictims = document.querySelectorAll('img, a, video, picture img, figure img, p, h1, h2, h3');
+        const allVictims = document.querySelectorAll('img, a, button, input[type="button"], input[type="submit"], video, picture img, figure img, p, h1, h2, h3');
         const validVictims = [];
 
         allVictims.forEach(victim => {
@@ -259,6 +260,8 @@ class Gremlin {
     isValidVictim(element, rect) {
         if (element.tagName.toLowerCase() === 'a') {
             if (rect.width < 20 || rect.height < 10) return false;
+        } else if (element.tagName.toLowerCase() === 'button' || (element.tagName.toLowerCase() === 'input' && (element.type === 'button' || element.type === 'submit'))) {
+            if (rect.width < 20 || rect.height < 16) return false;
         } else {
             if (rect.width < 20 || rect.height < 20) return false;
         }
@@ -281,15 +284,18 @@ class Gremlin {
 
         const tagName = this.mischiefTarget.tagName.toLowerCase();
         if (tagName === 'img') {
-            if (currentTheme !== 'none') {
-                this.performImageSwapTheme();
-            } else {
-                this.performImageGrab();
-            }
+            const r = Math.random();
+            if (r < 0.4) this.performImageSwapTheme(); 
+            else if (r < 0.7) this.performSpinElement(); 
+            else this.performImageGrab();
         } else if (tagName === 'a') {
             this.performLinkGrab();
+        } else if (tagName === 'button' || (tagName === 'input' && (this.mischiefTarget.type === 'button' || this.mischiefTarget.type === 'submit'))) {
+            const r2 = Math.random();
+            if (r2 < 0.2) this.performButtonClick();
         } else if (['p', 'h1', 'h2', 'h3'].includes(tagName)) {
-            this.performTextJumble();
+            const r3 = Math.random();
+            if (r3 < 0.6) this.performTextJumble(); else this.performFontChaos();
         } else {
             const rect = this.mischiefTarget.getBoundingClientRect();
             this.targetX = rect.left + (rect.width / 2) - 16;
@@ -313,11 +319,13 @@ class Gremlin {
         
         this.createConfetti();
         this.screenShake();
-        this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(1.3)`;
+        this.currentScale = 1.3;
+        this.updatePosition();
         
         setTimeout(() => {
             this.dropItem();
-            this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(1)`;
+            this.currentScale = 1;
+            this.updatePosition();
         }, 5000);
     }
 
@@ -331,8 +339,16 @@ class Gremlin {
         clone.className = 'held-item';
         this.div.appendChild(clone);
         this.heldItem = { clone: clone, original: link, kind: 'link' };
+        
+        this.createConfetti();
+        this.screenShake();
+        this.currentScale = 1.3;
+        this.updatePosition();
+        
         setTimeout(() => {
             this.dropItem();
+            this.currentScale = 1;
+            this.updatePosition();
         }, 5000);
     }
 
@@ -341,9 +357,17 @@ class Gremlin {
         img.dataset.gremlinTargeted = 'true';
         if (!img.dataset.gremlinOriginalSrc) img.dataset.gremlinOriginalSrc = img.src || '';
         img.src = themeDataUrl(currentTheme);
+        
+        this.createConfetti();
+        this.screenShake();
+        this.currentScale = 1.3;
+        this.updatePosition();
+        
         setTimeout(() => {
             if (img.dataset.gremlinOriginalSrc !== undefined) img.src = img.dataset.gremlinOriginalSrc;
             img.dataset.gremlinTargeted = 'false';
+            this.currentScale = 1;
+            this.updatePosition();
         }, 5000);
     }
 
@@ -360,12 +384,68 @@ class Gremlin {
         
         this.createConfetti();
         this.screenShake();
-        this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(1.2)`;
+        this.currentScale = 1.2;
+        this.updatePosition();
         
         setTimeout(() => {
             element.innerText = originalText;
             element.dataset.gremlinTargeted = 'false';
-            this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(1)`;
+            this.currentScale = 1;
+            this.updatePosition();
+        }, 5000);
+    }
+
+    performSpinElement() {
+        const el = this.mischiefTarget;
+        el.dataset.gremlinTargeted = 'true';
+        const original = el.style.transform || '';
+        const originalTransition = el.style.transition || '';
+        el.style.transition = 'transform 1.5s ease-in-out';
+        el.style.transform = 'rotate(720deg)';
+        this.createConfetti();
+        this.currentScale = 1.2;
+        this.updatePosition();
+        setTimeout(() => {
+            el.style.transform = original;
+            el.style.transition = originalTransition;
+            el.dataset.gremlinTargeted = 'false';
+            this.currentScale = 1;
+            this.updatePosition();
+        }, 1800);
+    }
+
+    performButtonClick() {
+        const el = this.mischiefTarget;
+        el.dataset.gremlinTargeted = 'true';
+        this.createConfetti();
+        this.screenShake();
+        this.currentScale = 1.2;
+        this.updatePosition();
+        try { el.click(); } catch (e) {}
+        setTimeout(() => {
+            el.dataset.gremlinTargeted = 'false';
+            this.currentScale = 1;
+            this.updatePosition();
+        }, 800);
+    }
+
+    performFontChaos() {
+        const el = this.mischiefTarget;
+        el.dataset.gremlinTargeted = 'true';
+        const original = el.style.fontFamily || '';
+        const originalLS = el.style.letterSpacing || '';
+        el.style.fontFamily = '"Comic Sans MS", cursive, sans-serif';
+        el.style.letterSpacing = (Math.random() * 4 - 2) + 'px';
+        this.createConfetti();
+        this.screenShake();
+        this.currentScale = 1.2;
+        this.updatePosition();
+        setTimeout(() => {
+            el.style.fontFamily = original;
+            el.style.letterSpacing = originalLS;
+            el.dataset.gremlinTargeted = 'false';
+            this.currentScale = 1;
+            this.updatePosition();
         }, 5000);
     }
 
@@ -395,15 +475,20 @@ class Gremlin {
     }
 
     createConfetti() {
-        for (let i = 0; i < 15; i++) {
+        const startX = this.x + 16;
+        const startY = this.y + 16;
+        
+        for (let i = 0; i < 20; i++) {
             const confetti = document.createElement('div');
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
             confetti.style.cssText = `
                 position: fixed;
-                width: 6px;
-                height: 6px;
-                background: ${['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3'][Math.floor(Math.random() * 6)]};
-                left: ${this.x + 16}px;
-                top: ${this.y + 16}px;
+                width: 8px;
+                height: 8px;
+                background: ${color};
+                left: ${startX}px;
+                top: ${startY}px;
                 z-index: 100000;
                 pointer-events: none;
                 border-radius: 50%;
@@ -411,32 +496,35 @@ class Gremlin {
             document.body.appendChild(confetti);
             
             const angle = Math.random() * Math.PI * 2;
-            const velocity = 50 + Math.random() * 100;
-            const gravity = 0.5;
+            const velocity = 80 + Math.random() * 120;
+            const gravity = 0.8;
             let vx = Math.cos(angle) * velocity;
             let vy = Math.sin(angle) * velocity;
-            let x = this.x + 16;
-            let y = this.y + 16;
+            let x = startX;
+            let y = startY;
             
-            function animateConfetti() {
-                x += vx * 0.016;
-                y += vy * 0.016;
+            const animateConfetti = () => {
+                x += vx * 0.02;
+                y += vy * 0.02;
                 vy += gravity;
                 confetti.style.left = x + 'px';
                 confetti.style.top = y + 'px';
-                confetti.style.opacity = Math.max(0, 1 - (y - (this.y + 16)) / 200);
+                const distance = y - startY;
+                confetti.style.opacity = Math.max(0, 1 - distance / 300);
                 
-                if (y < window.innerHeight + 50) {
+                if (y < window.innerHeight + 50 && confetti.parentNode) {
                     requestAnimationFrame(animateConfetti);
                 } else {
-                    confetti.remove();
+                    if (confetti.parentNode) confetti.remove();
                 }
-            }
+            };
             requestAnimationFrame(animateConfetti);
         }
     }
     
     screenShake() {
+        if (lastShakeTime && (Date.now() - lastShakeTime < 2000)) return;
+        lastShakeTime = Date.now();
         document.body.style.animation = 'shake 0.5s ease-in-out';
         setTimeout(() => {
             document.body.style.animation = '';
@@ -458,6 +546,8 @@ let gremlins = [];
 let animationId = null;
 let lastTime = 0;
 let currentTheme = 'halloween';
+let lastShakeTime = 0;
+let savedScrollPosition = { x: 0, y: 0 };
 
 function randomVariant() {
     const palettes = [
@@ -489,6 +579,8 @@ function initGremlins() {
     if (gremlins.length > 0) {
         return;
     }
+    
+    savedScrollPosition = { x: window.scrollX, y: window.scrollY };
     
     for (let i = 0; i < 6; i++) {
         gremlins.push(new Gremlin());
@@ -528,6 +620,8 @@ function cleanupGremlins() {
     });
     
     gremlins = [];
+    
+    window.scrollTo(savedScrollPosition.x, savedScrollPosition.y);
     
     console.log('Gremlins recalled!');
 }

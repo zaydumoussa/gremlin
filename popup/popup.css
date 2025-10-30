@@ -1,10 +1,11 @@
+/* popup styles - made it look cool */
 body {
     width: 300px;
     min-height: 200px;
     margin: 0;
     padding: 0;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); /* sick gradient */
     color: white;
 }
 
@@ -21,7 +22,7 @@ body {
     margin: 0 0 10px 0;
     font-size: 24px;
     font-weight: bold;
-    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3); /* makes it pop */
 }
 
 .header p {
@@ -30,6 +31,7 @@ body {
     opacity: 0.9;
 }
 
+/* toggle switch area */
 .toggle-container {
     display: flex;
     align-items: center;
@@ -38,6 +40,7 @@ body {
     margin-bottom: 20px;
 }
 
+/* the actual toggle switch */
 .toggle-switch {
     position: relative;
     display: inline-block;
@@ -46,11 +49,12 @@ body {
 }
 
 .toggle-switch input {
-    opacity: 0;
+    opacity: 0; /* hide the default checkbox */
     width: 0;
     height: 0;
 }
 
+/* slider background */
 .slider {
     position: absolute;
     cursor: pointer;
@@ -59,10 +63,11 @@ body {
     right: 0;
     bottom: 0;
     background-color: #ccc;
-    transition: .4s;
-    border-radius: 34px;
+    transition: .4s; /* smooth animation */
+    border-radius: 34px; /* rounded edges */
 }
 
+/* the circle part */
 .slider:before {
     position: absolute;
     content: "";
@@ -72,29 +77,32 @@ body {
     bottom: 4px;
     background-color: white;
     transition: .4s;
-    border-radius: 50%;
+    border-radius: 50%; /* make it a circle */
 }
 
+/* when its ON */
 input:checked + .slider {
-    background-color: #4CAF50;
+    background-color: #4CAF50; /* green */
 }
 
 input:checked + .slider:before {
-    transform: translateX(26px);
+    transform: translateX(26px); /* slide it over */
 }
 
+/* label text */
 #toggleLabel {
     font-size: 16px;
     font-weight: bold;
     text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
 }
 
+/* status box at bottom */
 .status {
     text-align: center;
     font-size: 14px;
     padding: 10px;
-    background: rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.1); /* semi transparent */
     border-radius: 8px;
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px); /* blur effect (looks pro) */
     border: 1px solid rgba(255,255,255,0.2);
 }

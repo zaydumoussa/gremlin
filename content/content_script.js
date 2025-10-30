@@ -1,25 +1,30 @@
-
+// yooo this makes the gremlin look cool 😎
 function createGremlinSVG(variant) {
+    // idk what this does but it works lol
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 32 32');
     svg.setAttribute('class', 'gremlin-svg');
 
+    // ok so this is like the main container thing
     const root = document.createElementNS(ns, 'g');
     root.setAttribute('class', 'gremlin-root');
 
+    // making the body 👾
     const body = document.createElementNS(ns, 'ellipse');
     body.setAttribute('cx', '16'); body.setAttribute('cy', '16');
     body.setAttribute('rx', '10'); body.setAttribute('ry', '9');
     body.setAttribute('class', 'gremlin-body');
-    if (variant && variant.body) body.setAttribute('style', `fill:${variant.body}`);
+    if (variant && variant.body) body.setAttribute('style', `fill:${variant.body}`); // custom colors go brrrr
 
+    // belly part fr
     const belly = document.createElementNS(ns, 'ellipse');
     belly.setAttribute('cx', '16'); belly.setAttribute('cy', '18');
     belly.setAttribute('rx', '6'); belly.setAttribute('ry', '5');
     belly.setAttribute('class', 'gremlin-belly');
     if (variant && variant.belly) belly.setAttribute('style', `fill:${variant.belly}`);
 
+    // HORNS 🤘 making them look evil lol
     const hornL = document.createElementNS(ns, 'path');
     hornL.setAttribute('d', 'M10,6 C9,3 12,3 12,6');
     hornL.setAttribute('class', 'gremlin-horn');
@@ -29,6 +34,7 @@ function createGremlinSVG(variant) {
     hornR.setAttribute('class', 'gremlin-horn');
     if (variant && variant.horn) hornR.setAttribute('style', `fill:${variant.horn}`);
 
+    // eyes 👀👀 
     const eyeL = document.createElementNS(ns, 'circle');
     eyeL.setAttribute('cx', '13'); eyeL.setAttribute('cy', '14'); eyeL.setAttribute('r', '3');
     eyeL.setAttribute('class', 'gremlin-eye');
@@ -43,10 +49,12 @@ function createGremlinSVG(variant) {
     pupilR.setAttribute('cx', '19.5'); pupilR.setAttribute('cy', '14.2'); pupilR.setAttribute('r', '1.3');
     pupilR.setAttribute('class', 'gremlin-pupil');
 
+    // evil smile hehe
     const mouth = document.createElementNS(ns, 'path');
     mouth.setAttribute('d', 'M12,21 Q16,23 20,21');
     mouth.setAttribute('class', 'gremlin-mouth');
 
+    // LEGS so they can walk around lmao
     const legL = document.createElementNS(ns, 'rect');
     legL.setAttribute('x', '11'); legL.setAttribute('y', '24'); legL.setAttribute('width', '3'); legL.setAttribute('height', '5');
     legL.setAttribute('rx', '1'); legL.setAttribute('class', 'gremlin-leg leg-left');
@@ -54,6 +62,7 @@ function createGremlinSVG(variant) {
     legR.setAttribute('x', '18'); legR.setAttribute('y', '24'); legR.setAttribute('width', '3'); legR.setAttribute('height', '5');
     legR.setAttribute('rx', '1'); legR.setAttribute('class', 'gremlin-leg leg-right');
 
+    // arms for grabbing stuff 💪
     const armL = document.createElementNS(ns, 'rect');
     armL.setAttribute('x', '7'); armL.setAttribute('y', '16'); armL.setAttribute('width', '3'); armL.setAttribute('height', '5');
     armL.setAttribute('rx', '1'); armL.setAttribute('class', 'gremlin-arm arm-left');
@@ -61,66 +70,94 @@ function createGremlinSVG(variant) {
     armR.setAttribute('x', '22'); armR.setAttribute('y', '16'); armR.setAttribute('width', '3'); armR.setAttribute('height', '5');
     armR.setAttribute('rx', '1'); armR.setAttribute('class', 'gremlin-arm arm-right');
 
+    // put it all together
     root.append(body, belly, hornL, hornR, eyeL, pupilL, eyeR, pupilR, mouth, legL, legR, armL, armR);
     svg.appendChild(root);
-    return svg;
+    return svg; // done fr fr
 }
 
+// 🔥🔥🔥 THE GREMLIN CLASS - THIS IS WHERE THE MAGIC HAPPENS 🔥🔥🔥
 class Gremlin {
     constructor() {
+        // make the gremlin div
         this.div = document.createElement('div');
         this.div.className = 'gremlin-container anim-idle';
-        this.variant = randomVariant();
+        this.variant = randomVariant(); // random colors ftw
         this.div.appendChild(createGremlinSVG(this.variant));
-        document.body.appendChild(this.div);
+        document.body.appendChild(this.div); // yeet it onto the page
 
+        // spawn at random spot
         this.x = Math.random() * (window.innerWidth - 32);
         this.y = Math.random() * (window.innerHeight - 32);
         this.updatePosition();
 
+        // state stuff (idle, walking, etc)
         this.state = 'idle'; 
         this.stateTimer = 3000; 
 
+        // movement vars
         this.targetX = this.x;
         this.targetY = this.y;
-        this.speed = 1.5;
+        this.speed = 1.5; // tried 2 but too fast lol
 
+        // animation stuff
         this.animation = 'idle';
         this.frameTimer = 0; 
 
+        // for causing CHAOS 😈
         this.mischiefTarget = null;
         this.heldItem = null;
         this.mischiefTimer = 0;
 
-        this.direction = 1;
-        this.currentScale = 1;
+        // other random stuff
+        this.direction = 1; // 1 = right, -1 = left
+        this.currentScale = 1; // size multiplier
+        this.trailTimer = 0; // for the trail effect
+        this.battleCooldown = 0; // so they dont fight too much
     }
 
     updatePosition() {
         this.div.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.currentScale})`;
     }
 
+    // UPDATE METHOD - runs every frame 
     update(deltaTime) {
+        // countdown all the timers
         this.stateTimer -= deltaTime;
         this.frameTimer -= deltaTime;
+        this.trailTimer -= deltaTime;
+        this.battleCooldown -= deltaTime;
 
+        // change state when timer runs out
         if (this.stateTimer <= 0) {
             this.changeState();
         }
 
+        // do different stuff based on state
         switch (this.state) {
             case 'idle':
-                this.runIdle();
+                this.runIdle(); // just chillin
                 break;
             case 'wandering':
-                this.runWandering(deltaTime);
+                this.runWandering(deltaTime); // walking around
                 break;
             case 'targeting':
-                this.runTargeting(deltaTime);
+                this.runTargeting(deltaTime); // looking for victims lol
                 break;
             case 'mischief':
-                this.runMischief(deltaTime);
+                this.runMischief(deltaTime); // CHAOS TIME
                 break;
+        }
+        
+        // leave a trail when moving (looks cool ngl)
+        if (this.state === 'wandering' && this.trailTimer <= 0) {
+            this.createTrail();
+            this.trailTimer = 150; // dont spam trails
+        }
+        
+        // check if we can fight other gremlins
+        if (this.battleCooldown <= 0) {
+            this.checkForBattles();
         }
 
     }
@@ -279,52 +316,59 @@ class Gremlin {
         return true;
     }
 
+    // DO THE MISCHIEF!!! 😈😈😈
     performMischief() {
-        if (!this.mischiefTarget) return;
+        if (!this.mischiefTarget) return; // no target = no fun
 
         const tagName = this.mischiefTarget.tagName.toLowerCase();
-        if (tagName === 'img') {
+        if (tagName === 'img') { // images are the best lol
             const r = Math.random();
-            if (r < 0.4) this.performImageSwapTheme(); 
-            else if (r < 0.7) this.performSpinElement(); 
-            else this.performImageGrab();
-        } else if (tagName === 'a') {
-            this.performLinkGrab();
+            if (r < 0.4) this.performImageSwapTheme(); // swap to halloween stuff
+            else if (r < 0.7) this.performSpinElement(); // SPIN IT
+            else this.performImageGrab(); // yoink
+        } else if (tagName === 'a') { // links
+            this.performLinkGrab(); // steal the link text
         } else if (tagName === 'button' || (tagName === 'input' && (this.mischiefTarget.type === 'button' || this.mischiefTarget.type === 'submit'))) {
             const r2 = Math.random();
-            if (r2 < 0.2) this.performButtonClick();
-        } else if (['p', 'h1', 'h2', 'h3'].includes(tagName)) {
+            if (r2 < 0.2) this.performButtonClick(); // dont click too much or it breaks stuff lmao
+        } else if (['p', 'h1', 'h2', 'h3'].includes(tagName)) { // text elements
             const r3 = Math.random();
-            if (r3 < 0.6) this.performTextJumble(); else this.performFontChaos();
+            if (r3 < 0.6) this.performTextJumble(); else this.performFontChaos(); // mess with text
         } else {
+            // idk what to do with this element just move towards it i guess
             const rect = this.mischiefTarget.getBoundingClientRect();
             this.targetX = rect.left + (rect.width / 2) - 16;
             this.targetY = rect.top + (rect.height / 2) - 16;
         }
     }
 
+    // STEAL AN IMAGE 🖼️ no cap this is hilarious
     performImageGrab() {
         const img = this.mischiefTarget;
 
-        img.dataset.gremlinTargeted = 'true';
+        img.dataset.gremlinTargeted = 'true'; // mark it so other gremlins dont target it
         
-        img.style.visibility = 'hidden';
+        img.style.visibility = 'hidden'; // hide the original
         
+        // make a smol copy to carry around
         const clone = img.cloneNode(true);
         clone.style.cssText = 'width: 25px; height: 25px; position: absolute; top: -10px; left: 0px; z-index: -1;';
         clone.className = 'held-item';
         
-        this.div.appendChild(clone);
+        this.div.appendChild(clone); // attach to gremlin
         this.heldItem = { clone: clone, original: img };
         
+        // EFFECTS GO BRRR 🎉
         this.createConfetti();
         this.screenShake();
-        this.currentScale = 1.3;
+        this.currentScale = 1.3; // get bigger when holding stuff
         this.updatePosition();
+        playSound('giggle'); // hehe
         
+        // drop it after 5 seconds
         setTimeout(() => {
             this.dropItem();
-            this.currentScale = 1;
+            this.currentScale = 1; // back to normal size
             this.updatePosition();
         }, 5000);
     }
@@ -371,22 +415,26 @@ class Gremlin {
         }, 5000);
     }
 
+    // JUMBLE THE TEXT lmaooo people get so confused
     performTextJumble() {
         const element = this.mischiefTarget;
         const originalText = element.innerText;
         
-        if (originalText.length < 3) return;
+        if (originalText.length < 3) return; // too short = boring
         
         element.dataset.gremlinTargeted = 'true';
         
+        // shuffle all the letters randomly (big brain algorithm)
         const jumbledText = originalText.split('').sort(() => 0.5 - Math.random()).join('');
         element.innerText = jumbledText;
         
+        // effects n stuff
         this.createConfetti();
         this.screenShake();
         this.currentScale = 1.2;
         this.updatePosition();
         
+        // fix it after 5 sec
         setTimeout(() => {
             element.innerText = originalText;
             element.dataset.gremlinTargeted = 'false';
@@ -395,18 +443,19 @@ class Gremlin {
         }, 5000);
     }
 
+    // SPIN THE ELEMENT 🌀 this one is FIRE
     performSpinElement() {
         const el = this.mischiefTarget;
         el.dataset.gremlinTargeted = 'true';
         const original = el.style.transform || '';
         const originalTransition = el.style.transition || '';
         el.style.transition = 'transform 1.5s ease-in-out';
-        el.style.transform = 'rotate(720deg)';
+        el.style.transform = 'rotate(720deg)'; // 2 full rotations lets gooo
         this.createConfetti();
         this.currentScale = 1.2;
         this.updatePosition();
         setTimeout(() => {
-            el.style.transform = original;
+            el.style.transform = original; // put it back
             el.style.transition = originalTransition;
             el.dataset.gremlinTargeted = 'false';
             this.currentScale = 1;
@@ -414,6 +463,7 @@ class Gremlin {
         }, 1800);
     }
 
+    // click buttons for the lolz (but not too much)
     performButtonClick() {
         const el = this.mischiefTarget;
         el.dataset.gremlinTargeted = 'true';
@@ -421,7 +471,7 @@ class Gremlin {
         this.screenShake();
         this.currentScale = 1.2;
         this.updatePosition();
-        try { el.click(); } catch (e) {}
+        try { el.click(); } catch (e) {} // try to click, if it breaks whatever
         setTimeout(() => {
             el.dataset.gremlinTargeted = 'false';
             this.currentScale = 1;
@@ -429,13 +479,14 @@ class Gremlin {
         }, 800);
     }
 
+    // COMIC SANS THE TEXT 💀💀💀 ultimate troll
     performFontChaos() {
         const el = this.mischiefTarget;
         el.dataset.gremlinTargeted = 'true';
         const original = el.style.fontFamily || '';
         const originalLS = el.style.letterSpacing || '';
-        el.style.fontFamily = '"Comic Sans MS", cursive, sans-serif';
-        el.style.letterSpacing = (Math.random() * 4 - 2) + 'px';
+        el.style.fontFamily = '"Comic Sans MS", cursive, sans-serif'; // the best font fr fr
+        el.style.letterSpacing = (Math.random() * 4 - 2) + 'px'; // random spacing
         this.createConfetti();
         this.screenShake();
         this.currentScale = 1.2;
@@ -474,13 +525,15 @@ class Gremlin {
         }
     }
 
+    // CONFETTI EXPLOSION 🎉🎉🎉 straight bussin
     createConfetti() {
         const startX = this.x + 16;
         const startY = this.y + 16;
         
+        // spawn 20 confetti particles
         for (let i = 0; i < 20; i++) {
             const confetti = document.createElement('div');
-            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3'];
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3']; // rainbow colors fr
             const color = colors[Math.floor(Math.random() * colors.length)];
             confetti.style.cssText = `
                 position: fixed;
@@ -495,40 +548,184 @@ class Gremlin {
             `;
             document.body.appendChild(confetti);
             
-            const angle = Math.random() * Math.PI * 2;
-            const velocity = 80 + Math.random() * 120;
-            const gravity = 0.8;
-            let vx = Math.cos(angle) * velocity;
-            let vy = Math.sin(angle) * velocity;
+            // physics stuff (idk how this works but it looks cool)
+            const angle = Math.random() * Math.PI * 2; // random direction
+            const velocity = 80 + Math.random() * 120; // speed
+            const gravity = 0.8; // makes it fall
+            let vx = Math.cos(angle) * velocity; // x velocity
+            let vy = Math.sin(angle) * velocity; // y velocity
             let x = startX;
             let y = startY;
             
+            // animate the confetti particle
             const animateConfetti = () => {
-                x += vx * 0.02;
-                y += vy * 0.02;
-                vy += gravity;
+                x += vx * 0.02; // move x
+                y += vy * 0.02; // move y
+                vy += gravity; // gravity go down
                 confetti.style.left = x + 'px';
                 confetti.style.top = y + 'px';
                 const distance = y - startY;
-                confetti.style.opacity = Math.max(0, 1 - distance / 300);
+                confetti.style.opacity = Math.max(0, 1 - distance / 300); // fade out
                 
+                // keep animating until off screen
                 if (y < window.innerHeight + 50 && confetti.parentNode) {
                     requestAnimationFrame(animateConfetti);
                 } else {
-                    if (confetti.parentNode) confetti.remove();
+                    if (confetti.parentNode) confetti.remove(); // clean up
                 }
             };
             requestAnimationFrame(animateConfetti);
         }
     }
     
+    // SCREEN SHAKE 📳 but not too much or people get annoyed lol
     screenShake() {
-        if (lastShakeTime && (Date.now() - lastShakeTime < 2000)) return;
+        if (lastShakeTime && (Date.now() - lastShakeTime < 2000)) return; // cooldown
         lastShakeTime = Date.now();
-        document.body.style.animation = 'shake 0.5s ease-in-out';
+        document.body.style.animation = 'shake 0.5s ease-in-out'; // shake shake shake
         setTimeout(() => {
-            document.body.style.animation = '';
+            document.body.style.animation = ''; // stop shaking
         }, 500);
+    }
+
+    // leave a trail behind the gremlin (looks sick)
+    createTrail() {
+        const trail = document.createElement('div');
+        const color = this.variant.body || '#6f4caf'; // match gremlin color
+        trail.style.cssText = `
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            background: ${color};
+            left: ${this.x + 12}px;
+            top: ${this.y + 12}px;
+            z-index: 99998;
+            pointer-events: none;
+            border-radius: 50%;
+            opacity: 0.5;
+        `;
+        document.body.appendChild(trail);
+        
+        // fade out the trail
+        setTimeout(() => {
+            trail.style.transition = 'opacity 1s ease-out, transform 1s ease-out';
+            trail.style.opacity = '0';
+            trail.style.transform = 'scale(0.5)';
+            setTimeout(() => {
+                if (trail.parentNode) trail.remove(); // delete it
+            }, 1000);
+        }, 50);
+    }
+    
+    // check if gremlins are close enough to FIGHT ⚔️
+    checkForBattles() {
+        for (let other of gremlins) {
+            if (other === this) continue; // dont fight yourself lol
+            
+            // calculate distance
+            const dx = other.x - this.x;
+            const dy = other.y - this.y;
+            const distance = Math.sqrt(dx * dx + dy * dy); // pythagoras or whatever
+            
+            if (distance < 40) { // too close = BATTLE TIME
+                this.startBattle(other);
+                break; // only fight one at a time
+            }
+        }
+    }
+    
+    // GREMLIN BATTLE 💥💥💥 THIS IS EPIC
+    startBattle(other) {
+        this.battleCooldown = 5000; // dont spam battles
+        other.battleCooldown = 5000;
+        
+        const originalState1 = this.state; // remember what we were doing
+        const originalState2 = other.state;
+        
+        // both stop moving
+        this.state = 'idle';
+        other.state = 'idle';
+        this.applyAnimationClass('idle');
+        other.applyAnimationClass('idle');
+        
+        playSound('battle'); // BOOM sound
+        
+        // find the spot between them
+        const midX = (this.x + other.x) / 2 + 16;
+        const midY = (this.y + other.y) / 2 + 16;
+        
+        // BIG EXPLOSION 💥
+        const explosion = document.createElement('div');
+        explosion.style.cssText = `
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #ffff00 0%, #ff8800 50%, transparent 100%);
+            left: ${midX - 30}px;
+            top: ${midY - 30}px;
+            z-index: 100000;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: battleExplosion 0.5s ease-out;
+        `;
+        document.body.appendChild(explosion);
+        setTimeout(() => { if (explosion.parentNode) explosion.remove(); }, 500); // clean up
+        
+        // SPARKS FLYING EVERYWHERE ✨✨✨
+        for (let i = 0; i < 20; i++) {
+            setTimeout(() => {
+                const spark = document.createElement('div');
+                spark.style.cssText = `
+                    position: fixed;
+                    width: 8px;
+                    height: 8px;
+                    background: ${i % 2 === 0 ? '#ffff00' : '#ff6600'}; // yellow and orange
+                    left: ${midX + (Math.random() * 40 - 20)}px;
+                    top: ${midY + (Math.random() * 40 - 20)}px;
+                    z-index: 100001;
+                    pointer-events: none;
+                    border-radius: 50%;
+                    box-shadow: 0 0 8px ${i % 2 === 0 ? '#ffff00' : '#ff6600'};
+                `;
+                document.body.appendChild(spark);
+                
+                setTimeout(() => {
+                    if (spark.parentNode) spark.remove(); // bye bye spark
+                }, 300);
+            }, i * 50); // stagger them
+        }
+        
+        // make both gremlins BIGGER during battle
+        this.currentScale = 1.4;
+        other.currentScale = 1.4;
+        this.updatePosition();
+        other.updatePosition();
+        
+        // shake the gremlins around (looks like they fighting fr)
+        const shakeCount = 5;
+        for (let i = 0; i < shakeCount; i++) {
+            setTimeout(() => {
+                this.x += (Math.random() - 0.5) * 8; // random movement
+                this.y += (Math.random() - 0.5) * 8;
+                other.x += (Math.random() - 0.5) * 8;
+                other.y += (Math.random() - 0.5) * 8;
+                this.updatePosition();
+                other.updatePosition();
+            }, i * 100);
+        }
+        
+        // after battle, go back to normal
+        setTimeout(() => {
+            this.currentScale = 1; // normal size
+            other.currentScale = 1;
+            this.updatePosition();
+            other.updatePosition();
+            
+            setTimeout(() => {
+                this.state = originalState1; // go back to what we were doing
+                other.state = originalState2;
+            }, 200);
+        }, 1000);
     }
 
     destroy() {
@@ -542,12 +739,83 @@ class Gremlin {
     }
 }
 
-let gremlins = [];
-let animationId = null;
-let lastTime = 0;
-let currentTheme = 'halloween';
-let lastShakeTime = 0;
-let savedScrollPosition = { x: 0, y: 0 };
+// ═══════════════════════════════════════════════════════
+// GLOBAL VARIABLES (basically all the important stuff)
+// ═══════════════════════════════════════════════════════
+let gremlins = []; // array of all the gremlins
+let animationId = null; // for requestAnimationFrame
+let lastTime = 0; // timing stuff
+let currentTheme = 'halloween'; // halloween mode activated 🎃
+let lastShakeTime = 0; // so we dont shake too much
+let savedScrollPosition = { x: 0, y: 0 }; // remember where page was
+let reproductionTimer = 0; // for making babies lol
+let maxGremlins = 12; // dont make too many or it lags
+let reproductionInterval = 15000; // 15 seconds between births
+
+let audioContext = null; // for sounds
+
+function initAudio() {
+    if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioContext.state === 'suspended') {
+        audioContext.resume();
+    }
+}
+
+// SOUND EFFECTS 🔊 (these are procedurally generated no mp3s needed)
+function playSound(type) {
+    try {
+        if (!audioContext) {
+            initAudio(); // setup audio if not ready
+        }
+        
+        // make the oscillator (wave generator)
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        gainNode.gain.value = 0.15; // volume (not too loud)
+        
+        if (type === 'giggle') {
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            oscillator.start();
+            setTimeout(() => {
+                oscillator.frequency.value = 1000;
+            }, 50);
+            setTimeout(() => {
+                oscillator.frequency.value = 900;
+            }, 100);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            oscillator.stop(audioContext.currentTime + 0.25);
+        } else if (type === 'pop') {
+            oscillator.frequency.value = 600;
+            oscillator.type = 'square';
+            oscillator.start();
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            oscillator.stop(audioContext.currentTime + 0.15);
+        } else if (type === 'birth') {
+            oscillator.frequency.value = 400;
+            oscillator.type = 'sine';
+            oscillator.start();
+            oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 0.2);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            oscillator.stop(audioContext.currentTime + 0.35);
+        } else if (type === 'battle') {
+            oscillator.frequency.value = 200;
+            oscillator.type = 'sawtooth';
+            oscillator.start();
+            oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.3);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            oscillator.stop(audioContext.currentTime + 0.35);
+        }
+    } catch (e) {
+        console.log('Audio not available:', e);
+    }
+}
 
 function randomVariant() {
     const palettes = [
@@ -580,6 +848,7 @@ function initGremlins() {
         return;
     }
     
+    initAudio();
     savedScrollPosition = { x: window.scrollX, y: window.scrollY };
     
     for (let i = 0; i < 6; i++) {
@@ -602,11 +871,78 @@ function startAnimationLoop() {
             gremlin.update(deltaTime);
         });
         
+        reproductionTimer += deltaTime;
+        if (reproductionTimer >= reproductionInterval && gremlins.length < maxGremlins) {
+            reproduceGremlin();
+            reproductionTimer = 0;
+        }
+        
         animationId = requestAnimationFrame(animate);
     }
     
     lastTime = performance.now();
     animationId = requestAnimationFrame(animate);
+}
+
+function reproduceGremlin() {
+    if (gremlins.length >= maxGremlins) return;
+    
+    const parent = gremlins[Math.floor(Math.random() * gremlins.length)];
+    if (!parent) return;
+    
+    const baby = new Gremlin();
+    baby.x = parent.x + (Math.random() * 60 - 30);
+    baby.y = parent.y + (Math.random() * 60 - 30);
+    baby.x = Math.max(0, Math.min(baby.x, window.innerWidth - 32));
+    baby.y = Math.max(0, Math.min(baby.y, window.innerHeight - 32));
+    baby.updatePosition();
+    
+    createBirthEffect(baby.x, baby.y);
+    gremlins.push(baby);
+    playSound('birth');
+    console.log(`New gremlin born! Total: ${gremlins.length}`);
+}
+
+function createBirthEffect(x, y) {
+    for (let i = 0; i < 30; i++) {
+        const particle = document.createElement('div');
+        const color = '#ffd700';
+        particle.style.cssText = `
+            position: fixed;
+            width: 6px;
+            height: 6px;
+            background: ${color};
+            left: ${x + 16}px;
+            top: ${y + 16}px;
+            z-index: 100001;
+            pointer-events: none;
+            border-radius: 50%;
+            box-shadow: 0 0 4px ${color};
+        `;
+        document.body.appendChild(particle);
+        
+        const angle = (i / 30) * Math.PI * 2;
+        const velocity = 100 + Math.random() * 50;
+        let vx = Math.cos(angle) * velocity;
+        let vy = Math.sin(angle) * velocity;
+        let px = x + 16;
+        let py = y + 16;
+        
+        const animateParticle = () => {
+            px += vx * 0.02;
+            py += vy * 0.02;
+            particle.style.left = px + 'px';
+            particle.style.top = py + 'px';
+            particle.style.opacity = Math.max(0, particle.style.opacity ? parseFloat(particle.style.opacity) - 0.02 : 1);
+            
+            if (parseFloat(particle.style.opacity) > 0 && particle.parentNode) {
+                requestAnimationFrame(animateParticle);
+            } else {
+                if (particle.parentNode) particle.remove();
+            }
+        };
+        requestAnimationFrame(animateParticle);
+    }
 }
 
 function cleanupGremlins() {

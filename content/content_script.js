@@ -621,13 +621,14 @@ class Gremlin {
     checkForBattles() {
         for (let other of gremlins) {
             if (other === this) continue; // dont fight yourself lol
+            if (other.battleCooldown > 0) continue; // already fighting someone else
             
             // calculate distance
             const dx = other.x - this.x;
             const dy = other.y - this.y;
             const distance = Math.sqrt(dx * dx + dy * dy); // pythagoras or whatever
             
-            if (distance < 40) { // too close = BATTLE TIME
+            if (distance < 50) { // increased range so they fight more
                 this.startBattle(other);
                 break; // only fight one at a time
             }
@@ -636,6 +637,8 @@ class Gremlin {
     
     // GREMLIN BATTLE 💥💥💥 THIS IS EPIC
     startBattle(other) {
+        console.log('🔥 BATTLE STARTED! 🔥'); // debug so we know its happening
+        
         this.battleCooldown = 5000; // dont spam battles
         other.battleCooldown = 5000;
         
@@ -650,26 +653,36 @@ class Gremlin {
         
         playSound('battle'); // BOOM sound
         
+        // SHAKE THE WHOLE SCREEN (battles are serious business)
+        if (!lastShakeTime || (Date.now() - lastShakeTime > 1000)) {
+            document.body.style.animation = 'shake 0.5s ease-in-out';
+            lastShakeTime = Date.now();
+            setTimeout(() => {
+                document.body.style.animation = '';
+            }, 500);
+        }
+        
         // find the spot between them
         const midX = (this.x + other.x) / 2 + 16;
         const midY = (this.y + other.y) / 2 + 16;
         
-        // BIG EXPLOSION 💥
+        // MASSIVE EXPLOSION 💥💥💥 (made it HUGE so you cant miss it)
         const explosion = document.createElement('div');
         explosion.style.cssText = `
             position: fixed;
-            width: 60px;
-            height: 60px;
-            background: radial-gradient(circle, #ffff00 0%, #ff8800 50%, transparent 100%);
-            left: ${midX - 30}px;
-            top: ${midY - 30}px;
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, #ffff00 0%, #ff4400 40%, #ff0000 70%, transparent 100%);
+            left: ${midX - 60}px;
+            top: ${midY - 60}px;
             z-index: 100000;
             pointer-events: none;
             border-radius: 50%;
-            animation: battleExplosion 0.5s ease-out;
+            animation: battleExplosion 0.8s ease-out;
+            box-shadow: 0 0 40px #ff8800, 0 0 80px #ff4400;
         `;
         document.body.appendChild(explosion);
-        setTimeout(() => { if (explosion.parentNode) explosion.remove(); }, 500); // clean up
+        setTimeout(() => { if (explosion.parentNode) explosion.remove(); }, 800); // clean up
         
         // SPARKS FLYING EVERYWHERE ✨✨✨
         for (let i = 0; i < 20; i++) {
@@ -695,29 +708,43 @@ class Gremlin {
             }, i * 50); // stagger them
         }
         
-        // make both gremlins BIGGER during battle
-        this.currentScale = 1.4;
-        other.currentScale = 1.4;
+        // make both gremlins BIGGER and add red glow during battle
+        this.currentScale = 1.6; // even bigger
+        other.currentScale = 1.6;
+        this.div.style.filter = 'drop-shadow(0 0 10px #ff0000) brightness(1.3)'; // red glow
+        other.div.style.filter = 'drop-shadow(0 0 10px #ff0000) brightness(1.3)';
         this.updatePosition();
         other.updatePosition();
         
-        // shake the gremlins around (looks like they fighting fr)
-        const shakeCount = 5;
+        // shake the gremlins around VIOLENTLY (looks like they fighting fr)
+        const shakeCount = 10; // more shakes
         for (let i = 0; i < shakeCount; i++) {
             setTimeout(() => {
-                this.x += (Math.random() - 0.5) * 8; // random movement
-                this.y += (Math.random() - 0.5) * 8;
-                other.x += (Math.random() - 0.5) * 8;
-                other.y += (Math.random() - 0.5) * 8;
+                this.x += (Math.random() - 0.5) * 15; // bigger movements
+                this.y += (Math.random() - 0.5) * 15;
+                other.x += (Math.random() - 0.5) * 15;
+                other.y += (Math.random() - 0.5) * 15;
+                
+                // flash them different colors during battle
+                if (i % 2 === 0) {
+                    this.div.style.filter = 'drop-shadow(0 0 15px #ff0000) brightness(1.5)';
+                    other.div.style.filter = 'drop-shadow(0 0 15px #ffff00) brightness(1.5)';
+                } else {
+                    this.div.style.filter = 'drop-shadow(0 0 15px #ffff00) brightness(1.5)';
+                    other.div.style.filter = 'drop-shadow(0 0 15px #ff0000) brightness(1.5)';
+                }
+                
                 this.updatePosition();
                 other.updatePosition();
-            }, i * 100);
+            }, i * 80); // faster shaking
         }
         
         // after battle, go back to normal
         setTimeout(() => {
             this.currentScale = 1; // normal size
             other.currentScale = 1;
+            this.div.style.filter = ''; // remove effects
+            other.div.style.filter = '';
             this.updatePosition();
             other.updatePosition();
             
@@ -725,7 +752,7 @@ class Gremlin {
                 this.state = originalState1; // go back to what we were doing
                 other.state = originalState2;
             }, 200);
-        }, 1000);
+        }, 1200); // longer battle duration
     }
 
     destroy() {
@@ -753,13 +780,21 @@ let maxGremlins = 12; // dont make too many or it lags
 let reproductionInterval = 15000; // 15 seconds between births
 
 let audioContext = null; // for sounds
+let audioInitialized = false; // track if we tried to init audio
 
 function initAudio() {
-    if (!audioContext) {
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    if (!audioContext && !audioInitialized) {
+        try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            audioInitialized = true;
+            console.log('🔊 Audio initialized!');
+        } catch (e) {
+            console.log('Audio init failed:', e);
+            audioInitialized = true; // dont keep trying
+        }
     }
-    if (audioContext.state === 'suspended') {
-        audioContext.resume();
+    if (audioContext && audioContext.state === 'suspended') {
+        audioContext.resume().catch(e => console.log('Audio resume failed:', e));
     }
 }
 
@@ -768,6 +803,11 @@ function playSound(type) {
     try {
         if (!audioContext) {
             initAudio(); // setup audio if not ready
+        }
+        
+        // if audio still not ready, just bail silently (browser blocked it)
+        if (!audioContext || audioContext.state === 'suspended') {
+            return; // no sound for you (browser security thing)
         }
         
         // make the oscillator (wave generator)
@@ -848,7 +888,7 @@ function initGremlins() {
         return;
     }
     
-    initAudio();
+    // dont init audio here - wait until first sound plays (browser security)
     savedScrollPosition = { x: window.scrollX, y: window.scrollY };
     
     for (let i = 0; i < 6; i++) {
@@ -857,7 +897,8 @@ function initGremlins() {
     
     startAnimationLoop();
     
-    console.log('Gremlins unleashed!');
+    console.log('Gremlins unleashed! 👾');
+    console.log('(Audio will start when gremlins do mischief - browser security thing)');
 }
 
 function startAnimationLoop() {

@@ -787,14 +787,15 @@ function initAudio() {
         try {
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
             audioInitialized = true;
-            console.log('🔊 Audio initialized!');
+            // dont log anything, just silently create it
         } catch (e) {
-            console.log('Audio init failed:', e);
+            // browser blocked audio completely
             audioInitialized = true; // dont keep trying
         }
     }
+    // try to resume if suspended (this is safe and wont throw errors)
     if (audioContext && audioContext.state === 'suspended') {
-        audioContext.resume().catch(e => console.log('Audio resume failed:', e));
+        audioContext.resume().catch(e => {}); // silently fail if not allowed yet
     }
 }
 
@@ -806,9 +807,32 @@ function playSound(type) {
         }
         
         // if audio still not ready, just bail silently (browser blocked it)
-        if (!audioContext || audioContext.state === 'suspended') {
+        if (!audioContext) {
             return; // no sound for you (browser security thing)
         }
+        
+        // try to resume if suspended (user gesture should allow this now)
+        if (audioContext.state === 'suspended') {
+            audioContext.resume().then(() => {
+                // successfully resumed, now play the sound
+                playSound(type); // try again now that its resumed
+            }).catch(() => {
+                // still cant resume, just skip sound
+            });
+            return;
+        }
+        
+        // audio is ready, play the sound!
+        actuallyPlaySound(type);
+    } catch (e) {
+        // silently fail, audio just wont work
+    }
+}
+
+// the actual sound generation code (separated so we can call it after resuming)
+function actuallyPlaySound(type) {
+    try {
+        if (!audioContext || audioContext.state !== 'running') return;
         
         // make the oscillator (wave generator)
         const oscillator = audioContext.createOscillator();
@@ -853,7 +877,7 @@ function playSound(type) {
             oscillator.stop(audioContext.currentTime + 0.35);
         }
     } catch (e) {
-        console.log('Audio not available:', e);
+        // silently fail
     }
 }
 
